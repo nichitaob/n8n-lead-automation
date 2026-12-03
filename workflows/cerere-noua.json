@@ -1,0 +1,343 @@
+{
+  "name": "Cerere de pe site → tabel, CRM, Telegram, e-mail",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cerere-mobila",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "8dd95cef-57ea-5270-900c-7c1836b804f0",
+      "name": "Formular de pe site",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Body of the \"Check and tidy\" Code node (n8n, mode: run once for all items).\n// Kept as a file so it can be tested outside n8n: `npm test`. The workflow JSON holds the same code.\n\nconst SERVICES = {\n  bucatarie: { label: \"Bucătărie la comandă\", value: 3 },\n  dulap: { label: \"Dulap / dressing\", value: 2 },\n  hol: { label: \"Mobilier pentru hol\", value: 1 },\n  birou: { label: \"Mobilier de birou\", value: 2 },\n  altceva: { label: \"Altceva\", value: 1 },\n};\n\nfunction normalizePhone(raw) {\n  let d = String(raw ?? \"\").replace(/[^\\d+]/g, \"\");\n  if (d.startsWith(\"00\")) d = \"+\" + d.slice(2);\n  if (/^0[67]\\d{7}$/.test(d)) d = \"+373\" + d.slice(1); // 069000123 -> +37369000123 (Moldovan mobile)\n  if (/^373\\d{8}$/.test(d)) d = \"+\" + d;\n  return /^\\+\\d{10,15}$/.test(d) ? d : null;\n}\n\nfunction check(body) {\n  const name = String(body.name ?? \"\").trim().slice(0, 80);\n  const email = String(body.email ?? \"\").trim().toLowerCase();\n  const message = String(body.message ?? \"\").trim().slice(0, 1000);\n  const phone = normalizePhone(body.phone);\n  const service = SERVICES[body.service] ? body.service : \"altceva\";\n  const problems = [];\n  if (body.website) problems.push(\"spam: honeypot\"); // hidden field humans never fill\n  if ((message.match(/https?:\\/\\//g) ?? []).length > 1) problems.push(\"spam: links\");\n  if (!name) problems.push(\"lipsește numele\");\n  if (!phone) problems.push(\"telefon invalid\");\n  if (email && !/^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$/.test(email)) problems.push(\"e-mail invalid\");\n\n  const urgent = /urgent|repede|azi|mâine|maine|срочно/i.test(message);\n  return {\n    valid: problems.length === 0,\n    problems,\n    name,\n    phone,\n    email,\n    service,\n    serviceLabel: SERVICES[service].label,\n    message,\n    // simple priority for the manager: what the job is worth and whether they're in a hurry\n    priority: SERVICES[service].value + (urgent ? 1 : 0) >= 3 ? \"mare\" : \"normală\",\n    source: String(body.source ?? \"site\").slice(0, 40),\n    receivedAt: new Date().toISOString(),\n  };\n}\n\n// n8n entry point: each item is one webhook call; the form fields are in json.body\nif (typeof $input !== \"undefined\") {\n  // eslint-disable-next-line no-undef\n  return $input.all().map((item) => ({ json: check(item.json.body ?? item.json) }));\n}\n\nmodule.exports = { check, normalizePhone };\n"
+      },
+      "id": "82418d8e-96c6-5d32-9164-6ea665ff7d70",
+      "name": "Verifică și curăță",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "52398daf-82f6-53e1-ab9f-d295f35f1547",
+      "name": "E valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "options": {},
+        "responseBody": "={{ JSON.stringify({ ok: true, message: 'Mulțumim, ' + $json.name + '! Te sunăm în cel mult o oră lucrătoare.' }) }}"
+      },
+      "id": "e0a5d1cd-fc90-5d0f-9195-dc1589c3d925",
+      "name": "Răspuns: primit",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        740,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "PUNE_AICI_ID_TABEL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Cereri"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [],
+          "value": {
+            "Primită": "={{ $json.receivedAt }}",
+            "Nume": "={{ $json.name }}",
+            "Telefon": "={{ $json.phone }}",
+            "E-mail": "={{ $json.email }}",
+            "Ce vrea": "={{ $json.serviceLabel }}",
+            "Mesaj": "={{ $json.message }}",
+            "Prioritate": "={{ $json.priority }}",
+            "Sursa": "={{ $json.source }}",
+            "Stare": "nouă"
+          }
+        },
+        "options": {}
+      },
+      "id": "2fc18805-cb5b-51f4-a79e-e7e23ea7a63f",
+      "name": "Rând în Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        740,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email || ($json.phone.replace('+', '') + '@fara-email.invalid') }}",
+        "additionalFields": {
+          "firstName": "={{ $json.name.split(' ')[0] }}",
+          "lastName": "={{ $json.name.split(' ').slice(1).join(' ') }}",
+          "phoneNumber": "={{ $json.phone }}",
+          "lifeCycleStage": "lead",
+          "message": "={{ $json.serviceLabel }}: {{ $json.message }}"
+        }
+      },
+      "id": "79e11b70-6e78-5d97-9666-be51a1b3ea89",
+      "name": "Contact în HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        740,
+        400
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "",
+          "name": "HubSpot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "PUNE_AICI_CHAT_ID",
+        "additionalFields": {
+          "appendAttribution": false
+        },
+        "text": "={{ $json.priority === 'mare' ? '🔥 ' : '' }}Cerere nouă: {{ $json.serviceLabel }}\n{{ $json.name }}, {{ $json.phone }}\n{{ $json.message }}\n\nSursa: {{ $json.source }}"
+      },
+      "id": "b82dfbee-bdc3-5b1d-abc1-873a04bce2c7",
+      "name": "Mesaj la manager",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        740,
+        560
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "email",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3ecec12c-821e-53e3-9152-9e3ae7cd34b4",
+      "name": "Are e-mail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Am primit cererea ta",
+        "emailType": "html",
+        "options": {
+          "appendAttribution": false
+        },
+        "message": "=<p>Bună, {{ $json.name.split(' ')[0] }}!</p><p>Am primit cererea pentru <b>{{ $json.serviceLabel }}</b>. Te sună un designer în cel mult o oră lucrătoare, ca să stabilim măsurarea gratuită.</p><p>Atelierul Arbor<br>+373 22 000 000</p>"
+      },
+      "id": "c333a9c2-d44c-5a0c-9e6f-c1440c30f5e1",
+      "name": "Răspuns automat clientului",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        700
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, problems: $json.problems }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "a909fa45-e149-5e9c-81f4-ce33a6a29549",
+      "name": "Răspuns: date greșite",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        740,
+        860
+      ]
+    }
+  ],
+  "connections": {
+    "Formular de pe site": {
+      "main": [
+        [
+          {
+            "node": "Verifică și curăță",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifică și curăță": {
+      "main": [
+        [
+          {
+            "node": "E valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E valid?": {
+      "main": [
+        [
+          {
+            "node": "Răspuns: primit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rând în Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Contact în HubSpot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mesaj la manager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Are e-mail?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Răspuns: date greșite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Are e-mail?": {
+      "main": [
+        [
+          {
+            "node": "Răspuns automat clientului",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Chisinau"
+  }
+}

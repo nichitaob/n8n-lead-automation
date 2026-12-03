@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbor: cerere de ofertă</title>
+<style>
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #efeae3; color: #222; }
+  main { max-width: 560px; margin: 8vh auto; padding: 0 20px; }
+  h1 { font: 400 44px/1.05 Georgia, serif; margin: 0 0 12px; }
+  form { display: grid; gap: 14px; margin-top: 28px; }
+  label { display: grid; gap: 4px; font-size: 14px; }
+  input, select, textarea { font: inherit; padding: 10px 12px; border: 1px solid #b9b1a6; border-radius: 0; background: #fff; }
+  button { font: 600 16px system-ui, sans-serif; padding: 14px; border: 0; background: #2b3a2f; color: #fff; cursor: pointer; }
+  .hp { position: absolute; left: -9999px; }
+  #out { min-height: 1.5em; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mobilier pe măsura casei tale</h1>
+  <p>Atelierul Arbor, Chișinău. Lasă-ne datele și te sunăm să stabilim măsurarea gratuită.</p>
+  <form id="f">
+    <label>Numele<input name="name" required autocomplete="name"></label>
+    <label>Telefonul<input name="phone" type="tel" required autocomplete="tel" placeholder="069 123 456"></label>
+    <label>E-mail (opțional)<input name="email" type="email" autocomplete="email"></label>
+    <label>Ce vrei să facem
+      <select name="service"><option value="bucatarie">Bucătărie la comandă</option><option value="dulap">Dulap / dressing</option><option value="hol">Mobilier pentru hol</option><option value="birou">Mobilier de birou</option><option value="altceva">Altceva</option></select>
+    </label>
+    <label>Câteva cuvinte<textarea name="message" rows="3"></textarea></label>
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <button>Trimite</button>
+    <p id="out" role="status"></p>
+  </form>
+</main>
+<script>
+  // the n8n webhook: production URL after the workflow is activated (…/webhook/cerere-mobila)
+  const WEBHOOK = new URLSearchParams(location.search).get("hook") || "http://localhost:5678/webhook/cerere-mobila";
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = document.getElementById("out");
+    const data = Object.fromEntries(new FormData(e.target));
+    out.textContent = "Se trimite…";
+    try {
+      const r = await fetch(WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, source: "site" }) });
+      const res = await r.json();
+      out.textContent = res.ok ? res.message : "Verifică: " + res.problems.join(", ");
+      if (res.ok) e.target.reset();
+    } catch {
+      out.textContent = "Nu am putut trimite. Sună-ne: +373 22 000 000.";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,5 +1,9 @@
 {
   "name": "arbor-n8n",
   "private": true,
-  "scripts": { "test": "node --test", "sync": "node workflows/sync-code.mjs" }
+  "scripts": {
+    "test": "node --test",
+    "sync": "node workflows/sync-code.mjs",
+    "demo": "node demo/build.mjs"
+  }
 }

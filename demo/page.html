@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbor requests: n8n workflow, live</title>
+<style>
+  :root { --bg: #efeae3; --ink: #222; --muted: #6b645b; --line: #d5cdc2; --card: #fff; --green: #2b3a2f; --ok: #2f7d4f; --bad: #b3412e; --skip: #a39a8e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font: 400 40px/1.1 Georgia, serif; margin: 0 0 8px; }
+  header p { margin: 0; color: var(--muted); max-width: 760px; }
+  .note { margin: 18px 0 28px; padding: 10px 14px; border-left: 3px solid var(--green); background: #f7f3ee; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .site { background: #f6f1ea; border: 1px solid var(--line); padding: 26px 24px; }
+  .site h2 { font: 400 30px/1.1 Georgia, serif; margin: 0 0 6px; }
+  .site p.lead { margin: 0 0 18px; font-size: 15px; color: #444; }
+  form { display: grid; gap: 12px; }
+  label { display: grid; gap: 4px; font-size: 14px; }
+  input, select, textarea { font: inherit; padding: 9px 11px; border: 1px solid #b9b1a6; border-radius: 0; background: #fff; }
+  button { font: 600 15px system-ui, sans-serif; padding: 12px 16px; border: 0; background: var(--green); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--green); border: 1px solid var(--green); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hp { position: absolute; left: -9999px; }
+  #out { min-height: 1.5em; margin: 4px 0 0; font-size: 15px; }
+  .fills { font-size: 13px; color: var(--muted); }
+  .fills a { color: var(--green); cursor: pointer; text-decoration: underline; margin-right: 10px; }
+  h3 { font: 600 13px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .run { display: grid; gap: 10px; }
+  .node { background: var(--card); border: 1px solid var(--line); padding: 12px 14px; }
+  .node .head { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--skip); flex: none; }
+  .node.ok .dot { background: var(--ok); } .node.bad .dot { background: var(--bad); }
+  .node.skip { opacity: .55; }
+  .node .kind { margin-left: auto; font: 500 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .node .body { margin-top: 8px; font-size: 14px; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Consolas, monospace; background: #f7f5f2; padding: 8px 10px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f3efe9; font-weight: 600; }
+  .sheet { overflow-x: auto; }
+  .tg { background: #dfe8ef; padding: 10px; }
+  .bubble { background: #fff; border-radius: 10px; padding: 8px 11px; max-width: 420px; white-space: pre-wrap; font-size: 14px; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+  .mail { border: 1px solid var(--line); background: #fff; }
+  .mail .meta { font-size: 13px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .mail .content { padding: 8px 12px; font-size: 14px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px; border: 1px dashed var(--line); background: #f7f3ee; }
+  section.more { margin-top: 44px; display: grid; gap: 22px; }
+  figure { margin: 0; } figure img { max-width: 100%; border: 1px solid var(--line); display: block; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .links a { color: var(--green); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Website requests to Sheets, HubSpot, Telegram and e-mail</h1>
+    <p>An n8n workflow for Arbor, a furniture workshop in Chișinău. Fill in the form on the left: the request goes through
+      the same steps as in n8n, and you see what each node would produce.</p>
+  </header>
+  <p class="note">Demo: the workflow's own Code node runs in your browser. Nothing is sent to Google, HubSpot, Telegram or Gmail.</p>
+
+  <div class="grid">
+    <div class="site">
+      <h2>Mobilier pe măsura casei tale</h2>
+      <p class="lead">Atelierul Arbor, Chișinău. Lasă-ne datele și te sunăm să stabilim măsurarea gratuită.</p>
+      <form id="f" novalidate>
+        <label>Numele<input name="name" autocomplete="off"></label>
+        <label>Telefonul<input name="phone" type="tel" autocomplete="off" placeholder="069 123 456"></label>
+        <label>E-mail (opțional)<input name="email" type="email" autocomplete="off"></label>
+        <label>Ce vrei să facem
+          <select name="service"><option value="bucatarie">Bucătărie la comandă</option><option value="dulap">Dulap / dressing</option><option value="hol">Mobilier pentru hol</option><option value="birou">Mobilier de birou</option><option value="altceva">Altceva</option></select>
+        </label>
+        <label>Câteva cuvinte<textarea name="message" rows="3"></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button>Trimite</button>
+        <p id="out" role="status"></p>
+      </form>
+      <p class="fills">Try:
+        <a data-fill="urgent">urgent kitchen</a>
+        <a data-fill="plain">wardrobe, no e-mail</a>
+        <a data-fill="badphone">wrong phone</a>
+        <a data-fill="spam">spam bot</a>
+      </p>
+    </div>
+
+    <div>
+      <h3>Execution: “Cerere nouă”</h3>
+      <div id="run" class="run"><div class="empty">Send the form to see the run.</div></div>
+    </div>
+  </div>
+
+  <section class="more">
+    <div>
+      <h3>Google Sheet “Cereri” (this browser)</h3>
+      <div class="sheet"><table id="sheet"></table></div>
+      <div class="row" style="margin-top:12px">
+        <button id="summary" class="ghost" type="button">Run the morning summary</button>
+        <button id="reset" class="ghost" type="button">Clear demo data</button>
+      </div>
+      <div id="summaryOut" style="margin-top:12px"></div>
+    </div>
+    <figure><img src="flux-cerere.png" alt="The request workflow in the n8n editor"><figcaption>The request workflow in the n8n editor.</figcaption></figure>
+    <figure><img src="flux-dimineata.png" alt="The morning summary workflow in the n8n editor"><figcaption>Monday to Saturday at 9:00: yesterday's requests in one Telegram message.</figcaption></figure>
+    <p class="links">Workflows and code: <a href="https://github.com/nichitaob/n8n-lead-automation">github.com/nichitaob/n8n-lead-automation</a></p>
+  </section>
+</div>
+
+<script>
+/*__CODE__*/
+</script>
+<script>
+const KEY = "arbor-demo-sheet";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function loadRows() {
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(r)) return r; } catch {}
+  return sampleRows();
+}
+function saveRows(rows) { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch {} }
+
+// yesterday's requests, so the morning summary has something to count
+function sampleRows() {
+  const y = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Chisinau" });
+  const row = (time, name, phone, svc, msg, prio, state) => ({ "Primită": `${y}T${time}:00.000Z`, "Nume": name, "Telefon": phone,
+    "E-mail": "", "Ce vrea": svc, "Mesaj": msg, "Prioritate": prio, "Sursa": "site", "Stare": state });
+  return [
+    row("07:12", "Ana Ciobanu", "+37369123456", "Bucătărie la comandă", "Bucătărie de colț, 3 m", "mare", "sunat"),
+    row("09:40", "Victor Rusu", "+37378111222", "Dulap / dressing", "Dressing în dormitor", "normală", "nouă"),
+    row("13:05", "Elena Pavlov", "+37360555444", "Bucătărie la comandă", "Urgent, ne mutăm luna viitoare", "mare", "nouă"),
+  ];
+}
+
+const FILLS = {
+  urgent: { name: "Mihai Ursu", phone: "069 12 34 56", email: "Mihai.Ursu@Example.MD", service: "bucatarie", message: "Avem nevoie urgent de o bucătărie, ne mutăm luna viitoare." },
+  plain: { name: "Irina Moraru", phone: "0040 787 111 222", email: "", service: "dulap", message: "Un dulap pentru hol, 2 m lățime." },
+  badphone: { name: "Pavel", phone: "12345", email: "pavel@", service: "hol", message: "" },
+  spam: { name: "Best SEO", phone: "069000111", email: "", service: "altceva", message: "Cheap links http://a.example http://b.example", website: "http://seo.example" },
+};
+document.querySelectorAll("[data-fill]").forEach((a) => a.addEventListener("click", () => {
+  const f = $("#f"), v = FILLS[a.dataset.fill];
+  for (const el of f.elements) if (el.name) el.value = v[el.name] ?? (el.name === "service" ? "bucatarie" : "");
+}));
+
+function node(name, kind, state, body) {
+  return `<div class="node ${state}"><div class="head"><span class="dot"></span>${esc(name)}<span class="kind">${esc(kind)}</span></div>${body ? `<div class="body">${body}</div>` : ""}</div>`;
+}
+const json = (o) => `<pre>${esc(JSON.stringify(o, null, 2))}</pre>`;
+
+$("#f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const body = { ...Object.fromEntries(new FormData(e.target)), source: "site" };
+  const $json = check(body);                       // the Code node, unchanged
+  const parts = [];
+  parts.push(node("Formular de pe site", "Webhook · POST /webhook/cerere-mobila", "ok", json({ body })));
+  parts.push(node("Verifică și curăță", "Code", "ok", json($json)));
+  parts.push(node("E valid?", "If", $json.valid ? "ok" : "bad", $json.valid ? "true branch" : "false branch"));
+  if (!$json.valid) {
+    const res = { ok: false, problems: $json.problems };
+    parts.push(node("Răspuns: date greșite", "Respond to Webhook · 422", "bad", json(res)));
+    for (const n of ["Răspuns: primit", "Rând în Google Sheets", "Contact în HubSpot", "Mesaj la manager", "Răspuns automat clientului"])
+      parts.push(node(n, "not executed", "skip"));
+    $("#out").textContent = "Verifică: " + res.problems.join(", ");
+  } else {
+    const res = { ok: true, message: "Mulțumim, " + $json.name + "! Te sunăm în cel mult o oră lucrătoare." };
+    parts.push(node("Răspuns: primit", "Respond to Webhook · 200", "ok", json(res)));
+    const row = { "Primită": $json.receivedAt, "Nume": $json.name, "Telefon": $json.phone, "E-mail": $json.email,
+      "Ce vrea": $json.serviceLabel, "Mesaj": $json.message, "Prioritate": $json.priority, "Sursa": $json.source, "Stare": "nouă" };
+    const rows = loadRows(); rows.push(row); saveRows(rows); drawSheet();
+    parts.push(node("Rând în Google Sheets", "Google Sheets · append", "ok", "Row added to “Cereri” (see the table below)."));
+    const contact = { email: $json.email || ($json.phone.replace("+", "") + "@fara-email.invalid"), firstName: $json.name.split(" ")[0],
+      lastName: $json.name.split(" ").slice(1).join(" "), phoneNumber: $json.phone, lifeCycleStage: "lead", message: $json.serviceLabel + ": " + $json.message };
+    parts.push(node("Contact în HubSpot", "HubSpot · contact upsert", "ok", json(contact)));
+    const tg = ($json.priority === "mare" ? "🔥 " : "") + "Cerere nouă: " + $json.serviceLabel + "\n" + $json.name + ", " + $json.phone + "\n" + $json.message + "\n\nSursa: " + $json.source;
+    parts.push(node("Mesaj la manager", "Telegram", "ok", `<div class="tg"><div class="bubble">${esc(tg)}</div></div>`));
+    if ($json.email) {
+      const mail = `<p>Bună, ${esc($json.name.split(" ")[0])}!</p><p>Am primit cererea pentru <b>${esc($json.serviceLabel)}</b>. Te sună un designer în cel mult o oră lucrătoare, ca să stabilim măsurarea gratuită.</p><p>Atelierul Arbor<br>+373 22 000 000</p>`;
+      parts.push(node("Are e-mail?", "If", "ok", "true branch"));
+      parts.push(node("Răspuns automat clientului", "Gmail", "ok", `<div class="mail"><div class="meta">To: ${esc($json.email)} · Subject: Am primit cererea ta</div><div class="content">${mail}</div></div>`));
+    } else {
+      parts.push(node("Are e-mail?", "If", "ok", "false branch: no e-mail left, nothing to send"));
+      parts.push(node("Răspuns automat clientului", "not executed", "skip"));
+    }
+    $("#out").textContent = res.message;
+    e.target.reset();
+  }
+  $("#run").innerHTML = parts.join("");
+});
+
+function drawSheet() {
+  const rows = loadRows();
+  const cols = ["Primită", "Nume", "Telefon", "E-mail", "Ce vrea", "Mesaj", "Prioritate", "Sursa", "Stare"];
+  $("#sheet").innerHTML = `<tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>` +
+    rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(c === "Primită" ? String(r[c]).replace("T", " ").slice(0, 16) : r[c])}</td>`).join("")}</tr>`).join("");
+}
+$("#summary").addEventListener("click", () => {
+  const text = summarize(loadRows());              // the morning Code node, unchanged
+  $("#summaryOut").innerHTML = `<div class="tg"><div class="bubble">${esc(text)}</div></div>`;
+});
+$("#reset").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch {} drawSheet(); $("#summaryOut").innerHTML = ""; });
+drawSheet();
+</script>
+</body>
+</html>

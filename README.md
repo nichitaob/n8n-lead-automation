@@ -2,6 +2,8 @@
 
 Two n8n workflows for a furniture workshop that gets requests through its website form.
 
+**Live demo:** [nichitaob.github.io/n8n-lead-automation](https://nichitaob.github.io/n8n-lead-automation/) (send the form and watch each node's output; the Code nodes run in your browser, nothing is sent anywhere).
+
 ![The request workflow in n8n](docs/flux-cerere.png)
 
 ## 1. New request (`workflows/cerere-noua.json`)
